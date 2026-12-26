@@ -5,13 +5,14 @@ import { addNote, refFor, routeFor, changeStatus, editDraft, saveReply } from '.
 import { editor, invitation, enquiry } from './reply.mjs';
 import { comparison, dollars } from './rules.mjs';
 import { demoStore, touchesDemo, withDemoLock } from './storage.mjs';
+import { createStays, resetStays, touchesStays } from './stays-controller.mjs';
 
 const app = document.getElementById('app');
 const dialog = document.getElementById('reset');
 dialog.remove();
 const banner = document.getElementById('storage');
 const small = matchMedia('(max-width: 799px)');
-let seed, store, current;
+let seed, store, current, stays;
 
 function savedWhere() {
   return store.mode === 'temporary' ? 'in this tab only' : 'on this device';
@@ -61,12 +62,12 @@ function render(focus = '', initial = false) {
   const { view, note, status } = current;
   const ref = note && refFor(seed, note);
   const hash = view === 'list' ? (status === 'open' && !location.hash ? '' : '#' + status)
-    : view === 'guest' ? '#guest' : '#' + view + '/' + ref;
+    : view === 'guest' ? '#guest' : view === 'stays' ? location.hash : '#' + view + '/' + ref;
   const from = history.state?.from;
   history.replaceState({ epoch: state.epoch, ref, from }, '', hash || location.pathname);
   document.body.dataset.surface = ['guest','thanks','preview','enquiry'].includes(view) ? 'guest' : 'desk';
   const headings = { guest: 'Leave a note', thanks: 'Thank you', list: 'Guest notes', note: 'Guest note',
-    reply: 'Review reply', preview: 'A note from Jo', enquiry: 'Check dates with Jo' };
+    reply: 'Review reply', preview: 'A note from Jo', enquiry: 'Check dates with Jo', stays: 'Direct stays' };
   document.title = headings[view] + ' · Staynote';
   if (view === 'guest') {
     app.innerHTML = guestView(seed, ref ? '#note/' + ref : '#open');
@@ -78,6 +79,8 @@ function render(focus = '', initial = false) {
     if (last === 'enquiry') focus = 'contact-link';
   } else if (view === 'enquiry') {
     app.innerHTML = enquiry(seed, note, from === 'reply' && status === 'open');
+  } else if (view === 'stays') {
+    app.innerHTML = stays.view(current);
   } else {
     app.innerHTML = desk(seed, state.notes, current, view === 'reply' && editor(seed, note), savedWhere());
     if (view === 'reply' && last === 'preview') focus = 'preview';
@@ -94,6 +97,7 @@ function render(focus = '', initial = false) {
 
 function reset(temporary = false) {
   store.reset(temporary);
+  if (store.mode === 'local') resetStays();
   current = null;
   navigate('', true);
   if (!temporary && store.mode === 'temporary') {
@@ -220,6 +224,11 @@ app.addEventListener('input', event => {
 });
 
 app.addEventListener('submit', event => {
+  if (current?.view === 'stays') {
+    event.preventDefault();
+    const form = event.target;
+    return dispatch(() => stays.submit(current, form));
+  }
   if (event.target.id !== 'reply-form') return;
   event.preventDefault();
   dispatch(() => useReply('save'));
@@ -259,6 +268,11 @@ document.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   const menu = document.getElementById('demo');
   if (menu && !menu.contains(event.target)) menu.open = false;
+  const stayControl = event.target.closest('[data-stay-action]');
+  if (stayControl && current?.view === 'stays') {
+    event.preventDefault();
+    return dispatch(() => stays.click(current, stayControl));
+  }
   const action = event.target.closest('[data-action]')?.dataset.action;
   if (action === 'reset') return showReset();
   if (action === 'temporary') return reset(true);
@@ -278,12 +292,16 @@ try {
   if (!response.ok) throw Error('Samples unavailable');
   seed = await response.json();
   store = await withDemoLock(() => demoStore(seed));
+  stays = createStays(seed, () => store.state, render, () => store.mode === 'temporary');
   render('', true);
   window.addEventListener('popstate', () => {
     withDemoLock(() => { if (!sync()) render(); });
   });
   window.addEventListener('storage', event => {
     if (touchesDemo(event.key)) withDemoLock(sync);
+    if (touchesStays(event.key) && current?.view === 'stays' && current.stayTab === 'bookings') {
+      withDemoLock(() => { if (!sync()) render('', true); });
+    }
   });
 } catch (error) {
   console.error('Staynote could not start.', error);

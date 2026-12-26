@@ -5,12 +5,15 @@ import { pathToFileURL } from 'node:url';
 const port = 4177;
 const appFiles = [
   'index.html', 'style.css', 'main.mjs', 'ui.mjs', 'guest.mjs', 'desk.mjs',
-  'reply.mjs', 'model.mjs', 'rules.mjs', 'storage.mjs', 'key.svg'
+  'reply.mjs', 'model.mjs', 'rules.mjs', 'storage.mjs', 'key.svg',
+  'stays-model.mjs', 'stays-controller.mjs', 'stays-guest.mjs', 'stays-owner.mjs',
+  'stays.css', 'stays-guest.css', 'stays-owner.css'
 ];
 const paths = new Map([
   ['/', 'app/index.html'],
   ...appFiles.map(file => ['/' + file, 'app/' + file]),
   ['/assets/motel.svg', 'assets/motel.svg'],
+  ...['queen', 'twin', 'family'].map(room => ['/assets/stay-' + room + '.webp', 'assets/stay-' + room + '.webp']),
   ['/demo/guests.json', 'demo/guests.json']
 ]);
 const types = {
@@ -18,6 +21,7 @@ const types = {
   css: 'text/css; charset=utf-8',
   mjs: 'text/javascript; charset=utf-8',
   svg: 'image/svg+xml',
+  webp: 'image/webp',
   json: 'application/json; charset=utf-8'
 };
 

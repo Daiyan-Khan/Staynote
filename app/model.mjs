@@ -61,6 +61,13 @@ export function readDemo(seed, raw) {
 export function routeFor(seed, state, hash, previous) {
   const lookup = ref => state.notes.find(n => refFor(seed, n) === ref);
   const selected = previous?.epoch === state.epoch ? lookup(previous.ref) : null;
+  const stay = hash.match(/^#stays\/(first|returning|deals|bookings)$/);
+  if (stay) return { view: 'stays', stayTab: stay[1] };
+  const invite = hash.match(/^#stays\/invitation\/([a-z0-9-]+)$/);
+  const invited = invite && lookup(invite[1]);
+  if (invited && messageFor(seed, invited)?.body.trim()) {
+    return { view: 'stays', stayTab: 'returning', note: invited };
+  }
   const match = hash.match(/^#(note|thanks|reply|preview|enquiry)\/([a-z0-9-]+)$/);
   const note = match && lookup(match[2]);
   if (hash === '#guest') return { view: 'guest', note: selected };

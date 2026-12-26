@@ -9,6 +9,7 @@ function header(property) {
       <span class="property">${property.name}</span>
       <nav aria-label="Demo navigation">
         <a href="#guest">${icon('qr')} Guest view</a>
+        <a class="stays-entry" href="#stays/first">Direct stays</a>
         <details id="demo">
           <summary>Demo ${icon('down')}</summary>
           <div class="menu">

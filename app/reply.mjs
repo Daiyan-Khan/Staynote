@@ -70,6 +70,7 @@ export function enquiry(seed, note, fromEditor) {
       <p>In a live motel this would go to reception. No request was sent.</p>
       <a class="button primary" href="#${fromEditor ? 'reply' : 'preview'}/${ref}">
         ${icon('back')} ${fromEditor ? 'Back to reply' : 'Back to invitation'}
-      </a>`)}
+      </a>
+      <a class="button secondary" href="#stays/invitation/${ref}">Try a mock return booking</a>`)}
   </div>`;
 }

@@ -15,6 +15,10 @@ test('Only serve local application resources and read-only sample files', async 
     const res = await fetch(url + file, { method: 'HEAD' });
     assert.equal(res.status, 200, file);
   }
+  for (const file of ['/stays-controller.mjs', '/stays-guest.mjs', '/stays-owner.mjs', '/stays-model.mjs',
+    '/stays.css', '/stays-guest.css', '/stays-owner.css', '/assets/stay-queen.webp']) {
+    assert.equal((await fetch(url + file, { method: 'HEAD' })).status, 200, file);
+  }
   for (const path of ['/app/PROGRESS.md', '/design/guest.svg', '/tests.md', '/server.mjs', '/demo/', '/missing']) {
     assert.equal((await fetch(url + path)).status, 404, path);
   }

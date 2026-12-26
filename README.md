@@ -27,6 +27,15 @@ Open [Jo’s desk](http://127.0.0.1:4177/). Keep the terminal open. Press `Ctrl+
 
 Use fictional details only. Both views share one browser’s local storage. Suggestions use rules. Email, date enquiries and bookings are simulated. No information is sent to the motel.
 
+## Try Room Seven’s direct stays
+
+1. From Jo’s desk, choose **Direct stays → Offers**. Approve the café voucher. The default A$200 campaign cost needs four two-night direct switches at the example A$30 nightly commission to break even before other costs.
+2. Under **First visit**, book the Garden Queen with the café voucher. Use the simulated AI search to try the family flow. The nights of 16 and 17 July 2027 are sold out and return alternative dates.
+3. Under **Returning guest**, request Room Seven. In **Bookings**, confirm the room, record any fulfilled perk and complete the stay. From the receipt, choose **Leave Jo a checkout note** to use the original consent form.
+4. In Ellie’s note, save an eligible invitation with a perk. Open **Preview as guest → Check dates with Jo → Try a mock return booking**. A saved invitation perk applies once and replaces any campaign benefit. An unsaved reply is available as an invitation preview at the standard rate.
+
+The 16 rooms, offers, bookings and search example are fictional. Reservations and approved campaigns live in this browser. Guest search drafts and receipts stay in the current tab across reload. **Demo → Reset sample data** starts a fresh session for both notes and stays. The owner view shows simulated booking totals after recorded perks. Those totals exclude other costs and do not measure incremental revenue.
+
 ## Make a change
 
 With write access, create a branch from `main`. Otherwise fork the repository and clone your fork. Keep each change focused, run the checks below and open a pull request against `BungKarami/Staynote` on `main`. Include the steps you tried and a screenshot for visual changes.
