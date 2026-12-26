@@ -236,6 +236,9 @@ app.addEventListener('submit', event => {
 
 app.addEventListener('change', event => {
   const field = event.target;
+  if (current?.view === 'stays' && field.id === 'stay-offer-choice') {
+    return dispatch(() => stays.chooseOffer(current, field));
+  }
   if (field.name !== 'offer' || !field.checked) return;
   dispatch(() => {
     if (!editDraft(seed, current.note, { offer: field.value })) return;

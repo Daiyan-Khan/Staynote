@@ -1,12 +1,32 @@
 import { html, announce } from './ui.mjs';
 import { refFor } from './model.mjs';
-import { bookStay, editDeal, freshStays, newSearch, quoteStay, quoteTerms, searchError, updateStay } from './stays-model.mjs';
+import { applyMemory, bookStay, dateOffset, editDeal, end, freshStays, newSearch, quoteStay, quoteTerms,
+  searchError, updateStay } from './stays-model.mjs';
 import { staysGuest } from './stays-guest.mjs';
 import { staysOwner } from './stays-owner.mjs';
 
 const storageKey = 'staynote:direct-stays:v1';
 const draftKey = storageKey + ':search';
 const ownerActions = new Set(['confirm-room', 'fulfill-perk', 'complete-stay']);
+const searchFields = ['checkin', 'checkout', 'adults', 'kids', 'preference'];
+
+function checkSearchApplied(draft) {
+  const form = document.getElementById('stays-search');
+  if (!form) return true;
+  const fields = new FormData(form);
+  if (searchFields.every(name => fields.get(name) === String(draft[name]))) return true;
+  form.querySelector('[data-search-error]').textContent = 'Search rooms again to use your updated dates, guests or preference.';
+  form.querySelector('button[type="submit"]').focus();
+  return false;
+}
+
+function proposeDates(draft, lastCheckout, nights) {
+  // Prefer a fortnight later. Near the end of the demo calendar, keep the nearest possible date.
+  const preferredCheckin = dateOffset(lastCheckout, 14);
+  const checkin = dateOffset(preferredCheckin, nights) <= end ? preferredCheckin : lastCheckout;
+  const checkout = dateOffset(checkin, nights);
+  if (checkout <= end) Object.assign(draft, { checkin, checkout });
+}
 
 export function touchesStays(key) {
   return key === null || key === storageKey;
@@ -42,6 +62,7 @@ export function createStays(seed, getDemo, render, isTemporary) {
   let message = '';
   let displayed;
   let displayedTerms;
+  let previousView;
 
   function read() {
     const demo = getDemo();
@@ -75,7 +96,14 @@ export function createStays(seed, getDemo, render, isTemporary) {
     if (!drafts.has(key)) {
       const source = route.note ? 'invitation' : undefined;
       const draft = newSearch(route.stayTab === 'first' ? 'first' : 'returning', source);
-      if (route.note) draft.requestRoomSeven = route.note.id === 'ellie';
+      if (draft.role === 'returning') {
+        const { memory, nights } = quoteStay(seed, state, draft, route.note);
+        draft.requestRoomSeven = false;
+        if (memory) {
+          applyMemory(draft, memory);
+          if (memory.checkout >= draft.checkin) proposeDates(draft, memory.checkout, nights);
+        }
+      }
       drafts.set(key, draft);
     }
     return drafts.get(key);
@@ -84,6 +112,9 @@ export function createStays(seed, getDemo, render, isTemporary) {
   function view(route) {
     read();
     const { stayTab, note } = route;
+    const viewKey = stayTab + '/' + (note?.id || '');
+    if (viewKey !== previousView) message = '';
+    previousView = viewKey;
     const owner = stayTab === 'deals' || stayTab === 'bookings';
     const draft = owner ? null : draftFor(route);
     const context = draft && quoteStay(seed, state, draft, note);
@@ -100,12 +131,12 @@ export function createStays(seed, getDemo, render, isTemporary) {
         // Keep the current draft available in memory for this page.
       }
     }
-    return html`<div class="stays">
+    return html`<div class="stays" data-view="${owner ? 'owner' : stayTab}">
       <header class="stays-head">
         <div><a class="text-action" href="#open">Jo’s desk</a>
           <span class="stays-property">${seed.property.name}</span></div>
         <nav aria-label="Direct stays views">
-          ${tabs.map(([id, label]) => html`<a href="#stays/${id}" ${stayTab === id && !note ? html`aria-current="page"` : ''}>${label}</a>`)}
+          ${tabs.map(([id, label]) => html`<a href="#stays/${id}" ${stayTab === id ? html`aria-current="page"` : ''}>${label}</a>`)}
         </nav>
       </header>
       ${state.temporary && html`<p class="stays-message">Stays are saved in this tab until reload.</p>`}
@@ -152,10 +183,34 @@ export function createStays(seed, getDemo, render, isTemporary) {
       document.getElementById('stay-checkout-title')?.focus();
       return;
     }
+    if (action === 'edit-dates') {
+      document.getElementById('stay-checkin')?.focus();
+      return;
+    }
+    if (action === 'show-return-offers') {
+      const offers = document.getElementById('stay-return-offers');
+      if (offers) {
+        offers.open = true;
+        (offers.querySelector('select') || offers.querySelector('summary'))?.focus();
+      }
+      return;
+    }
+    if (action === 'rebook-stay') {
+      const { memory } = quoteStay(seed, state, draft, note);
+      if (memory) {
+        applyMemory(draft, memory);
+        change('Your room and preferences are prefilled. Check your new dates.', 'stay-checkin');
+      }
+      return;
+    }
     if (action === 'new-search') {
+      const lastBooking = state.bookings.find(booking => booking.id === draft.receipt);
       draft.receipt = null;
-      draft.includeOffer = true;
-      draft.requestRoomSeven = stayTab === 'returning' && (!note || note.id === 'ellie');
+      if (lastBooking?.status === 'completed') {
+        proposeDates(draft, lastBooking.checkout, lastBooking.nights);
+        applyMemory(draft, quoteStay(seed, state, draft, note).memory);
+      }
+      if (!draft.offerChoice) draft.includeOffer = true;
     } else if (action === 'search-family' && stayTab === 'first') {
       Object.assign(draft, newSearch('first', 'search'), { kids: 2, preference: 'none', room: 'family' });
     } else {
@@ -201,18 +256,14 @@ export function createStays(seed, getDemo, render, isTemporary) {
       Object.assign(draft, updated);
       change('', 'stays-rooms-title');
     } else if (form.id === 'stays-book' && draftBeforeSubmit === draft && !draft.receipt) {
-      const search = document.getElementById('stays-search');
-      const controls = new FormData(search);
-      const changed = ['checkin', 'checkout', 'adults', 'kids', 'preference']
-        .some(field => controls.get(field) !== String(draft[field]));
-      if (changed) {
-        const alert = search.querySelector('[data-search-error]');
-        alert.textContent = 'Search rooms again to use your updated dates, guests or preference.';
-        search.querySelector('button[type="submit"]').focus();
-        return;
-      }
+      if (!checkSearchApplied(draft)) return;
       draft.requestRoomSeven = data.has('requestRoomSeven');
-      draft.includeOffer = data.has('includeOffer');
+      if (draft.role === 'returning') {
+        draft.offerChoice = data.get('offerChoice') || 'none';
+        draft.includeOffer = draft.offerChoice !== 'none';
+      } else {
+        draft.includeOffer = data.has('includeOffer');
+      }
       const result = bookStay(seed, state, draft, termsBeforeSubmit, route.note);
       if (result.error) {
         change(result.error, 'stays-confirm');
@@ -224,5 +275,20 @@ export function createStays(seed, getDemo, render, isTemporary) {
     }
   }
 
-  return { view, click, submit };
+  function chooseOffer(route, field) {
+    if (route.stayTab !== 'returning') return;
+    const draft = draftFor(route);
+    if (!checkSearchApplied(draft)) {
+      field.value = quoteStay(seed, state, draft, route.note).offerChoice;
+      return;
+    }
+    const roomRequest = document.getElementById('stays-book')?.elements.namedItem('requestRoomSeven');
+    if (roomRequest) draft.requestRoomSeven = roomRequest.checked;
+    draft.offerChoice = field.value;
+    draft.includeOffer = field.value !== 'none';
+    draft.offersOpen = true;
+    change('', field.id);
+  }
+
+  return { view, click, submit, chooseOffer };
 }

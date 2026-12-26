@@ -13,7 +13,7 @@ const paths = new Map([
   ['/', 'app/index.html'],
   ...appFiles.map(file => ['/' + file, 'app/' + file]),
   ['/assets/motel.svg', 'assets/motel.svg'],
-  ...['queen', 'twin', 'family'].map(room => ['/assets/stay-' + room + '.webp', 'assets/stay-' + room + '.webp']),
+  ...['motel', 'queen', 'twin', 'family'].map(image => ['/assets/stay-' + image + '.webp', 'assets/stay-' + image + '.webp']),
   ['/demo/guests.json', 'demo/guests.json']
 ]);
 const types = {

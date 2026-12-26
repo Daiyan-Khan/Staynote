@@ -1,4 +1,4 @@
-import { canCompare, decision } from './rules.mjs';
+import { canCompare, decision, rewardLine } from './rules.mjs';
 
 export const start = '2027-06-01';
 export const end = '2028-06-01';
@@ -6,6 +6,19 @@ const unavailable = { checkin: '2027-07-16', checkout: '2027-07-18' };
 const day = 86400000;
 const preferences = ['none', 'cafes', 'late'];
 const bookingSources = ['search', 'saved-link', 'invitation', 'direct'];
+const returningGuestId = 'ellie';
+const firstGuestId = 'mia';
+
+const samplePreviousStay = {
+  roomId: 'queen',
+  roomSeven: true,
+  checkin: '2027-04-23',
+  checkout: '2027-04-25',
+  adults: 2,
+  kids: 0,
+  preference: 'late',
+  amenities: ['On-site parking', 'Courtyard seating']
+};
 
 export function stayRooms(seed) {
   const rate = seed.property.nightlyCents;
@@ -26,7 +39,7 @@ export function freshStays() {
       costCents: 1000, minNights: 2, cap: 20, status: 'pending' },
     { id: 'late', label: 'Late checkout', description: 'Keep your room until noon on departure day.',
       reason: 'Six returning guests asked for more time in the sample notes.', role: 'returning', preference: 'late',
-      costCents: 800, minNights: 1, cap: 5, status: 'pending' },
+      costCents: 800, minNights: 1, cap: 5, status: 'active' },
     { id: 'family', label: 'Family breakfast', description: 'A takeaway breakfast for the family on the first morning.',
       reason: 'Families in the sample often ask about breakfast.', role: 'family', preference: 'any',
       costCents: 1400, minNights: 2, cap: 12, status: 'active' }
@@ -40,6 +53,51 @@ export function newSearch(role, source) {
     preference: role === 'first' ? 'cafes' : 'late',
     room: 'queen', requestRoomSeven: role === 'returning', includeOffer: true, receipt: null
   };
+}
+
+function stayGuest(seed, draft, note) {
+  if (note) return note;
+  const returning = draft.role === 'returning';
+  const id = returning ? returningGuestId : firstGuestId;
+  return seed.notes.find(item => item.id === id) || { id, name: returning ? 'Ellie Hart' : 'Mia Park' };
+}
+
+function bookedGuestId(booking) {
+  // Older snapshots identified the sample guest by its note or demo role.
+  return booking.guestId || booking.noteId || (booking.role === 'returning' ? returningGuestId : firstGuestId);
+}
+
+function previousStay(seed, state, draft, note, rooms) {
+  if (draft.role !== 'returning' || (draft.source === 'invitation' && (!note || decision(note) !== 'reply'))) {
+    return null;
+  }
+  const guest = stayGuest(seed, draft, note);
+  const latest = state.bookings
+    .filter(booking => booking.status === 'completed' && bookedGuestId(booking) === guest.id)
+    .sort((a, b) => b.checkout.localeCompare(a.checkout) || b.checkin.localeCompare(a.checkin))[0];
+  const stay = latest || (guest.id === returningGuestId ? samplePreviousStay : null);
+  if (!stay) return null;
+  const room = rooms.find(item => item.id === stay.roomId);
+  if (!room) return null;
+  return {
+    roomId: room.id,
+    roomName: room.name,
+    roomSeven: stay.roomSeven === true || stay.roomSeven === 'confirmed',
+    checkin: stay.checkin,
+    checkout: stay.checkout,
+    adults: stay.adults,
+    kids: stay.kids,
+    preference: preferences.includes(stay.preference) ? stay.preference : 'none',
+    amenities: [...(stay.amenities || [])],
+    guestName: guest.name,
+    image: room.image
+  };
+}
+
+export function applyMemory(draft, memory) {
+  if (draft.role !== 'returning' || !memory) return draft;
+  const { roomId, roomSeven, adults, kids, preference } = memory;
+  return Object.assign(draft, { room: roomId, requestRoomSeven: roomSeven, adults, kids, preference });
 }
 
 export function dateOffset(date, days) {
@@ -104,13 +162,14 @@ export function uses(state, id) {
   return state.bookings.filter(b => b.status !== 'cancelled' && b.offerId === id).length;
 }
 
-function campaignOffer(state, draft, nights) {
+function campaignOffers(state, draft, nights) {
   return state.deals.filter(deal => deal.status === 'active' && uses(state, deal.id) < deal.cap &&
     deal.minNights <= nights &&
     (deal.role === 'all' || deal.role === draft.role || (deal.role === 'family' && draft.kids > 0)) &&
     (deal.preference === 'any' || deal.preference === draft.preference))
     .sort((a, b) => Number(b.preference === draft.preference) - Number(a.preference === draft.preference) ||
-      a.costCents - b.costCents)[0] || null;
+      a.costCents - b.costCents)
+    .map(deal => ({ ...deal, key: deal.id, discountCents: 0 }));
 }
 
 function invitationOffer(seed, state, note, nightlyCents) {
@@ -119,8 +178,24 @@ function invitationOffer(seed, state, note, nightlyCents) {
   const savedOffer = seed.offers.find(offer => offer.id === note.saved.offer);
   if (!savedOffer || savedOffer.id === 'none') return null;
   const discountCents = savedOffer.discountPercent ? Math.round(nightlyCents * savedOffer.discountPercent / 100) : 0;
-  return { id: null, label: savedOffer.label, description: savedOffer.description || 'Applies to one night.',
+  return { key: 'invitation', id: null, label: savedOffer.label, description: rewardLine(seed, savedOffer.id),
     costCents: savedOffer.costCents || 0, discountCents };
+}
+
+function eligibleOffers(seed, state, draft, note, room, nights) {
+  if (!room) return [];
+  if (draft.source !== 'invitation') return campaignOffers(state, draft, nights);
+  const offer = invitationOffer(seed, state, note, room.nightlyCents);
+  return offer ? [offer] : [];
+}
+
+function chosenOffer(draft, offers) {
+  if (draft.role === 'returning') {
+    if (draft.offerChoice !== undefined) return offers.find(offer => offer.key === draft.offerChoice) || null;
+    // Honour a standard-rate choice made before the offer dropdown was added.
+    if (draft.includeOffer === false) return null;
+  }
+  return offers[0] || null;
 }
 
 export function quoteStay(seed, state, draft, note = null) {
@@ -129,13 +204,16 @@ export function quoteStay(seed, state, draft, note = null) {
   const available = eligibleRooms(seed, state, draft);
   const selected = available.find(room => room.id === draft.room) || available[0] || null;
   const nights = searchIssue ? 0 : stayNights(draft);
-  const offer = !selected ? null : draft.source === 'invitation'
-    ? invitationOffer(seed, state, note, selected.nightlyCents)
-    : campaignOffer(state, draft, nights);
+  const offers = eligibleOffers(seed, state, draft, note, selected, nights);
+  const offer = chosenOffer(draft, offers);
+  const appliedOffer = draft.role === 'returning' || draft.includeOffer ? offer : null;
   const standardCents = (selected?.nightlyCents || 0) * nights;
   return {
-    rooms, available: available.map(room => room.id), selected, nights, offer, standardCents,
-    totalCents: standardCents - (draft.includeOffer ? offer?.discountCents || 0 : 0),
+    rooms, available: available.map(room => room.id), selected, nights, offers, offer, appliedOffer, standardCents,
+    offerChoice: appliedOffer?.key || 'none',
+    totalCents: standardCents - (appliedOffer?.discountCents || 0),
+    memory: previousStay(seed, state, draft, note, rooms),
+    checkin: draft.checkin, checkout: draft.checkout, adults: draft.adults, kids: draft.kids,
     canRequest: draft.role === 'returning' && selected?.id === 'queen' && roomSevenAvailable(state, draft),
     next: !selected && !searchIssue ? nextAvailable(seed, state, draft) : null,
     error: searchIssue, booking: state.bookings.find(booking => booking.id === draft.receipt) || null,
@@ -145,8 +223,9 @@ export function quoteStay(seed, state, draft, note = null) {
 }
 
 export function quoteTerms(quote) {
-  return JSON.stringify([quote.selected?.id, quote.standardCents, quote.offer?.id, quote.offer?.label,
-    quote.offer?.discountCents, quote.canRequest]);
+  return JSON.stringify([quote.selected?.id, quote.checkin, quote.checkout, quote.adults, quote.kids,
+    quote.standardCents, quote.totalCents, quote.offer?.key, quote.offer?.label, quote.offer?.description,
+    quote.offer?.costCents, quote.canRequest]);
 }
 
 export function bookStay(seed, state, draft, displayed, note = null, id = crypto.randomUUID()) {
@@ -165,7 +244,8 @@ export function bookStay(seed, state, draft, displayed, note = null, id = crypto
       (draft.requestRoomSeven && !quote.canRequest)) {
     return { error: 'Availability or the offer changed. Review the updated stay before confirming.' };
   }
-  const offer = draft.includeOffer ? quote.offer : null;
+  const offer = quote.appliedOffer;
+  const guest = stayGuest(seed, draft, note);
   const booking = {
     id, roomId: quote.selected.id, roomName: quote.selected.name,
     checkin: draft.checkin, checkout: draft.checkout, nights: quote.nights,
@@ -173,7 +253,7 @@ export function bookStay(seed, state, draft, displayed, note = null, id = crypto
     offerId: offer?.id ?? null, offerLabel: offer?.label || '',
     offerDescription: offer?.description || '', offerCostCents: offer?.costCents || 0,
     roomSeven: draft.requestRoomSeven ? 'requested' : 'none', status: 'confirmed',
-    role: draft.role, source: draft.source, guestName: note?.name || (draft.role === 'returning' ? 'Ellie Hart' : 'Mia Park'),
+    role: draft.role, source: draft.source, guestName: guest.name, guestId: guest.id, preference: draft.preference,
     noteId: note?.id || null, fulfilled: false
   };
   state.bookings.unshift(booking);
