@@ -1,0 +1,167 @@
+.stays-owner {
+  max-width: 81rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 4vw, 3rem) var(--space) 4rem;
+}
+.stays-owner .stay-owner-head {
+  margin-bottom: clamp(1.6rem, 4vw, 2.6rem);
+  padding-bottom: clamp(1.2rem, 3vw, 1.875rem);
+  border-bottom: 1px solid var(--stone);
+}
+.stays-owner h1, .stays-owner h2, .stays-owner h3 {
+  color: var(--green);
+}
+.stays-owner h3 {
+  font-family: var(--serif);
+  letter-spacing: -.025em;
+}
+.stays-owner .stay-owner-head p {
+  margin-top: .4rem;
+}
+.stays-owner .stay-owner-intro {
+  max-width: 65ch;
+  margin-top: .65rem;
+}
+.stays-owner .stay-offer-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19.75rem), 1fr));
+  gap: 1rem;
+  margin-top: 1.375rem;
+}
+.stays-owner .stay-owner-card {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.375rem);
+  background: var(--paper);
+  border: 1px solid var(--stone);
+  border-radius: var(--radius);
+}
+.stays-owner .stay-offer-grid .stay-owner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.stays-owner .stay-owner-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .5rem .85rem;
+  flex-wrap: wrap;
+  margin-bottom: .4rem;
+}
+.stays-owner .stay-status {
+  flex-shrink: 0;
+  border-radius: 4rem;
+  padding: .25rem .625rem;
+  color: var(--muted);
+  background: var(--pale);
+  font-size: .875rem;
+  font-weight: 600;
+}
+.stays-owner .stay-status[data-status="pending"] {
+  color: var(--ink);
+  background: var(--cream);
+}
+.stays-owner .stay-status:is([data-status="active"], [data-status="confirmed"], [data-status="completed"]) {
+  color: var(--green);
+  background: var(--leaf);
+}
+.stays-owner .stay-deal-reason {
+  margin-top: .65rem;
+}
+.stays-owner .stay-owner-facts {
+  display: grid;
+  gap: .65rem;
+  border-block: 1px solid var(--stone);
+  margin-top: 1rem;
+  padding-block: .75rem;
+}
+.stays-owner .stay-owner-facts dt, .stays-owner .stay-booking-summary dt {
+  color: var(--muted);
+  font-size: .875rem;
+}
+.stays-owner .stay-owner-facts dd {
+  font-weight: 600;
+}
+.stays-owner .stay-estimate {
+  margin: 1rem 0 1.25rem;
+  padding: .75rem .875rem;
+  border-radius: var(--radius);
+  background: var(--pale);
+  font-size: .9375rem;
+}
+.stays-owner .stay-estimate p + p {
+  margin-top: .35rem;
+}
+.stays-owner .stays-deal {
+  margin-top: auto;
+}
+.stays-owner .stay-deal-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .5rem;
+}
+.stays-owner .stay-deal-fields label {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: .4rem;
+  font-size: .875rem;
+  font-weight: 600;
+}
+.stays-owner .stay-deal-fields input {
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .45rem .5rem;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.stays-owner .stay-owner-actions {
+  margin-top: 1rem;
+  gap: .5rem .875rem;
+}
+.stays-owner .stay-owner-actions .button {
+  min-height: 2.75rem;
+  padding: .55rem .75rem;
+  font-size: .9375rem;
+}
+.stays-owner .stay-booking-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: .75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  border-radius: var(--radius);
+  background: var(--leaf);
+}
+.stays-owner .stay-booking-summary dd {
+  margin-top: .25rem;
+  color: var(--green);
+  font: 700 clamp(1.25rem, 2.8vw, 1.625rem)/1.15 var(--serif);
+  font-variant-numeric: tabular-nums;
+}
+.stays-owner .stay-booking-list {
+  display: grid;
+  gap: .875rem;
+  margin-top: 1.125rem;
+}
+.stays-owner .stay-booking-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.stays-owner .stay-owner-empty {
+  margin-top: 1.125rem;
+}
+.stays-owner .stay-owner-empty p {
+  margin-top: .35rem;
+}
+@media (max-width: 40rem) {
+  .stays-owner .stay-booking-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 23rem) {
+  .stays-owner .stay-deal-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .stays-owner .stay-deal-fields label:last-child {
+    grid-column: 1 / -1;
+  }
+}

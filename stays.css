@@ -1,0 +1,80 @@
+.stays {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 3vw, 2.75rem) 2.5rem;
+}
+.stays-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .6rem 1.25rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--stone);
+  margin-bottom: 1.25rem;
+}
+.stays-head > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem 1rem;
+}
+.stays-head > div > a { font-size: .875rem; }
+.stays-property {
+  order: -1;
+  font-family: var(--serif);
+  font-size: clamp(1.125rem, 2.1vw, 1.6rem);
+  letter-spacing: -.035em;
+  font-weight: 700;
+  color: var(--green);
+}
+.stays-head nav {
+  display: flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--stone);
+  border-radius: 2rem;
+  gap: .25rem;
+  background: #fffaf1;
+  padding: .25rem;
+}
+.stays-head nav a {
+  display: grid;
+  place-items: center;
+  padding-inline: .75rem;
+  min-height: 2.75rem;
+  border-radius: 2rem;
+  text-decoration: none;
+  font-weight: 600;
+  color: var(--green);
+}
+.stays-head nav a:hover { background: var(--pale); }
+.stays-head nav a[aria-current="page"] { background: var(--green); color: var(--paper); }
+.stays[data-view="returning"] .stays-head nav a[aria-current="page"] { background: var(--terracotta); }
+.stays-message {
+  background: var(--leaf);
+  color: var(--green);
+  border-radius: .75rem;
+  padding: .75rem 1rem;
+  margin: 1rem 0;
+  font-weight: 600;
+}
+.stays-return { margin-bottom: .5rem; }
+.stays[data-view="owner"] .stay-owner-head { margin-bottom: 1.6rem; padding: 1.4rem 1.5rem; border: 0; border-radius: var(--radius); background: var(--green); }
+.stays[data-view="owner"] .stay-owner-head h1 { color: var(--paper); }
+.stays[data-view="owner"] .stay-owner-head .muted { color: #efdfc9; }
+.stays[data-view="owner"] .stay-owner-card { box-shadow: 0 8px 24px #59422b09; }
+.stays[data-view="owner"] .stay-estimate { background: var(--linen); }
+@media (max-width: 520px) {
+  .stays-head { padding-block: .5rem; }
+  .stays-head > div { width: 100%; justify-content: space-between; }
+  .stays-head nav { width: 100%; justify-content: space-between; }
+  .stays-head nav a {
+    flex: 1 1 auto;
+    padding-inline: .35rem;
+    font-size: .875rem;
+  }
+  .masthead .mast-inner { flex-wrap: wrap; padding-block: .25rem; }
+  .masthead nav { margin-left: 0; margin-inline-start: auto; }
+  .masthead nav > a, .masthead summary { padding-inline: .45rem; }
+  .masthead nav > a .icon { display: none; }
+}

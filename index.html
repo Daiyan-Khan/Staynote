@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en-AU">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#233e33">
+    <title>Staynote · Golden Wattle Motel</title>
+    <link rel="icon" href="./key.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./stays.css">
+    <link rel="stylesheet" href="./stays-guest.css">
+    <link rel="stylesheet" href="./stays-owner.css">
+    <script type="module" src="./main.mjs"></script>
+    <meta name="robots" content="noindex, nofollow">
+  </head>
+  <body>
+    <div id="storage" role="status"></div>
+    <div id="app">
+      <main class="recovery">
+        <img class="keys" src="./key.svg" width="70" height="68" alt="">
+        <h1>Staynote</h1>
+        <p role="status">Opening Jo’s desk…</p>
+        <div class="startup-help">
+          <p>If the desk hasn’t opened, check that the local server is running and reload.</p>
+          <a class="text-action underlined" href="./">Reload Staynote</a>
+        </div>
+        <noscript>Turn on JavaScript to use this local demo.</noscript>
+      </main>
+    </div>
+    <div id="announce" role="status" class="sr-only" aria-atomic="true"></div>
+    <dialog id="reset" aria-labelledby="reset-title" aria-describedby="reset-info">
+      <h2 id="reset-title">Reset sample data?</h2>
+      <p id="reset-info">Restore the four original notes and open Ellie’s note with no perk. New notes, replies, drafts, follow-ups and mock bookings in this demo will be cleared across tabs.</p>
+      <form method="dialog" class="buttons">
+        <button class="button secondary" value="cancel" autofocus>Cancel</button>
+        <button class="button primary" value="reset">Reset sample data</button>
+      </form>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "property": {
+    "name": "Golden Wattle Motel",
+    "city": "Bendigo",
+    "owner": "Jo",
+    "currency": "AUD",
+    "rooms": 16,
+    "nightlyCents": 20000,
+    "commissionPercent": 15
+  },
+  "month": {
+    "directNights": 180,
+    "siteNights": 120,
+    "returningSiteNights": 40
+  },
+  "defaultId": "ellie",
+  "notes": [
+    {
+      "id": "ellie",
+      "name": "Ellie Hart",
+      "visit": "returning",
+      "channel": "site",
+      "text": "We might be back in July. Could we ask for Room Seven again?",
+      "invite": true,
+      "email": "ellie@example.test",
+      "status": "open"
+    },
+    {
+      "id": "ben",
+      "name": "Ben Collins",
+      "visit": "returning",
+      "channel": "site",
+      "text": "We had trouble with the heater.",
+      "invite": true,
+      "email": "ben@example.test",
+      "status": "open"
+    },
+    {
+      "id": "mia",
+      "name": "Mia Park",
+      "visit": "first",
+      "channel": "site",
+      "text": "Thanks for a lovely first visit.",
+      "invite": false,
+      "email": null,
+      "status": "open"
+    },
+    {
+      "id": "sam",
+      "name": "Sam Reed",
+      "visit": "returning",
+      "channel": "direct",
+      "text": "Thinking of coming back in spring.",
+      "invite": true,
+      "email": "sam@example.test",
+      "status": "open"
+    }
+  ],
+  "exampleSubmission": {
+    "name": "Alex Bell",
+    "visit": "unknown",
+    "channel": "unknown",
+    "text": "We're visiting again in August. Could we ask for a quiet room?",
+    "email": "alex@example.test",
+    "invite": false
+  },
+  "offers": [
+    {
+      "id": "none",
+      "label": "No perk",
+      "costCents": 0
+    },
+    {
+      "id": "coffee",
+      "label": "$10 perk",
+      "costCents": 1000,
+      "description": "Breakfast voucher for two, costing Jo $10 total"
+    },
+    {
+      "id": "quarter",
+      "label": "25% off",
+      "discountPercent": 25
+    }
+  ]
+}
